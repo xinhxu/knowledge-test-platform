@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn -Dtest=TestPublishLinkControllerTest test)",
+      "Bash(npm run:*)",
+      "WebSearch",
+      "Bash(python:*)",
+      "Bash(PYTHONIOENCODING=utf-8 python:*)",
+      "Bash(curl:*)",
+      "Bash(npm:*)",
+      "Bash(mvn:*)",
+      "Bash(mysql:*)"
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+// 变量文件
+
+// 颜色系统
+$colors: (
+  primary: #409eff,
+  success: #67c23a,
+  warning: #e6a23c,
+  danger: #f56c6c,
+  info: #909399,
+);
+
+// 文本颜色
+$text-colors: (
+  primary: #303133,
+  regular: #606266,
+  secondary: #909399,
+  placeholder: #c0c4cc,
+);
+
+// 边框颜色
+$border-colors: (
+  base: #dcdfe6,
+  light: #e4e7ed,
+  lighter: #ebeef5,
+  extra-light: #f2f6fc,
+);
+
+// 背景颜色
+$background-colors: (
+  base: #f5f7fa,
+  light: #fafafa,
+);
+
+// 字体大小
+$font-sizes: (
+  extra-large: 20px,
+  large: 18px,
+  medium: 16px,
+  base: 14px,
+  small: 13px,
+  extra-small: 12px,
+);
+
+// 间距
+$spacings: (
+  xs: 4px,
+  sm: 8px,
+  md: 12px,
+  base: 16px,
+  lg: 20px,
+  xl: 24px,
+  xxl: 32px,
+);
+
+// 圆角
+$border-radius: (
+  base: 4px,
+  small: 2px,
+  round: 20px,
+  circle: 100%,
+);
+
+// 阴影
+$box-shadows: (
+  base: 0 2px 4px rgba(0, 0, 0, 0.12),
+  light: 0 2px 12px 0 rgba(0, 0, 0, 0.1),
+  lighter: 0 2px 4px 0 rgba(0, 0, 0, 0.06),
+);
