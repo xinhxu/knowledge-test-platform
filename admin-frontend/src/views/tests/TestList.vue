@@ -465,7 +465,9 @@ function handleCopy(row) {
 }
 
 function handleManagePublishLinks(row) {
-  router.push(`/tests/${row.id}/publish-links`)
+  // TODO: 发布链接功能待实现，暂时跳转到测试实例页面
+  ElMessage.info('发布链接功能开发中，已为您跳转到测试实例页面')
+  router.push(`/tests/${row.id}/instances`)
 }
 
 function handleManageInstances(row) {

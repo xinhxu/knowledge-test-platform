@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+printf "Claude Code | knowledge-test-platform | %s" "$(git branch --show-current 2>/dev/null || echo no-git)"

@@ -83,7 +83,16 @@ export const testApi = {
 
   // 获取测试分类列表
   getTestCategories: () => {
-    return Promise.resolve([])
+    // TODO: 后端分类接口待实现，暂时返回硬编码数据
+    return Promise.resolve({
+      data: [
+        { id: 1, name: '性格测试' },
+        { id: 2, name: '职业测评' },
+        { id: 3, name: '知识测验' },
+        { id: 4, name: '能力评估' },
+        { id: 5, name: '心理健康' }
+      ]
+    })
   },
 
   // 获取测试模板列表

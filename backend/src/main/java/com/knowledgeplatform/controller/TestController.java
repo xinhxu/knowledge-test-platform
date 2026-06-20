@@ -3,7 +3,9 @@ package com.knowledgeplatform.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.knowledgeplatform.entity.Test;
+import com.knowledgeplatform.entity.TestInstance;
 import com.knowledgeplatform.service.TestService;
+import com.knowledgeplatform.service.TestInstanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -34,6 +36,9 @@ public class TestController {
 
     @Autowired
     private TestService testService;
+
+    @Autowired
+    private TestInstanceService testInstanceService;
 
     @Operation(summary = "创建新测试", description = "创建一个新的测试")
     @ApiResponses(value = {
@@ -206,5 +211,69 @@ public class TestController {
     public ResponseEntity<List<Test>> getPublishedTests() {
         List<Test> tests = testService.getPublishedTests();
         return ResponseEntity.ok(tests);
+    }
+
+    // ==================== 测试实例相关API ====================
+
+    @Operation(summary = "获取测试的实例列表（分页）", description = "获取指定测试的所有实例，支持分页查询")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "成功获取测试实例列表",
+                    content = {@Content(mediaType = "application/json",
+                    schema = @Schema(implementation = IPage.class))})
+    })
+    @GetMapping("/{testId}/instances")
+    public ResponseEntity<IPage<TestInstance>> getTestInstances(
+            @Parameter(description = "测试ID", required = true)
+            @PathVariable Long testId,
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") int page,
+            @Parameter(description = "每页数量") @RequestParam(defaultValue = "20") int size,
+            @Parameter(description = "状态") @RequestParam(required = false) TestInstance.InstanceStatus status) {
+
+        Page<TestInstance> pageRequest = new Page<>(page, size);
+        IPage<TestInstance> instances = testInstanceService.getTestInstances(pageRequest, testId, null, status);
+        return ResponseEntity.ok(instances);
+    }
+
+    @Operation(summary = "创建测试实例", description = "为指定测试创建新的测试实例")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "测试实例创建成功",
+                    content = {@Content(mediaType = "application/json",
+                    schema = @Schema(implementation = TestInstance.class))}),
+        @ApiResponse(responseCode = "400", description = "请求参数错误",
+                    content = @Content),
+        @ApiResponse(responseCode = "404", description = "测试不存在",
+                    content = @Content)
+    })
+    @PostMapping("/{testId}/instances")
+    public ResponseEntity<TestInstance> createTestInstance(
+            @Parameter(description = "测试ID", required = true)
+            @PathVariable Long testId,
+            @Parameter(description = "测试实例对象", required = true)
+            @Valid @RequestBody TestInstance testInstance) {
+        try {
+            testInstance.setTestId(testId);
+            TestInstance createdInstance = testInstanceService.createTestInstance(testInstance);
+            return ResponseEntity.status(HttpStatus.CREATED).body(createdInstance);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @Operation(summary = "删除测试实例", description = "删除指定测试实例")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "204", description = "测试实例删除成功"),
+        @ApiResponse(responseCode = "404", description = "测试实例不存在")
+    })
+    @DeleteMapping("/{testId}/instances/{instanceId}")
+    public ResponseEntity<Void> deleteTestInstance(
+            @Parameter(description = "测试ID", required = true)
+            @PathVariable Long testId,
+            @Parameter(description = "测试实例ID", required = true)
+            @PathVariable Long instanceId) {
+        boolean deleted = testInstanceService.deleteTestInstance(instanceId);
+        if (deleted) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
     }
 }

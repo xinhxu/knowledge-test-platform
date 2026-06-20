@@ -300,49 +300,8 @@ public class PublicTestController {
         }
     }
 
-    @Operation(summary = "获取下一题", description = "获取测试的下一道题目")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "成功获取下一题",
-                    content = {@Content(mediaType = "application/json",
-                    schema = @Schema(implementation = Map.class))}),
-        @ApiResponse(responseCode = "404", description = "测试实例不存在或已完成",
-                    content = @Content)
-    })
-    @GetMapping("/instances/{instanceId}/next-question")
-    public ResponseEntity<Map<String, Object>> getNextQuestion(
-            @Parameter(description = "测试实例ID", required = true)
-            @PathVariable Long instanceId) {
-        Map<String, Object> nextQuestion = publicTestService.getNextQuestion(instanceId);
-        if (nextQuestion != null) {
-            return ResponseEntity.ok(nextQuestion);
-        }
-        return ResponseEntity.notFound().build();
-    }
 
-    @Operation(summary = "完成测试", description = "完成测试并提交所有答案")
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "测试完成成功",
-                    content = {@Content(mediaType = "application/json",
-                    schema = @Schema(implementation = TestInstance.class))}),
-        @ApiResponse(responseCode = "400", description = "请求参数错误或测试已完成",
-                    content = @Content),
-        @ApiResponse(responseCode = "404", description = "测试实例不存在",
-                    content = @Content)
-    })
-    @PostMapping("/instances/{instanceId}/complete")
-    public ResponseEntity<TestInstance> completeTest(
-            @Parameter(description = "测试实例ID", required = true)
-            @PathVariable Long instanceId) {
-        try {
-            TestInstance completedInstance = publicTestService.completeTest(instanceId);
-            if (completedInstance != null) {
-                return ResponseEntity.ok(completedInstance);
-            }
-            return ResponseEntity.notFound().build();
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().build();
-        }
-    }
+
 
     /**
      * 用户信息请求DTO

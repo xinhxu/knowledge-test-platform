@@ -9,7 +9,8 @@
       "Bash(curl:*)",
       "Bash(npm:*)",
       "Bash(mvn:*)",
-      "Bash(mysql:*)"
+      "Bash(mysql:*)",
+      "Skill(update-config)"
     ]
   }
 }

@@ -12,7 +12,7 @@ const routes = [
   {
     path: '/link/:linkCode',
     name: 'LinkIntro',
-    component: () => import('../views/LinkIntro.vue')
+    component: () => import('../views/TestIntro.vue')
   },
   {
     path: '/link/:linkCode/test/:instanceId',

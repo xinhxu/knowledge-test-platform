@@ -28,10 +28,10 @@
       >
         <el-row :gutter="20">
           <el-col :span="16">
-            <el-form-item label="测试标题" prop="title">
+            <el-form-item label="测试名称" prop="name">
               <el-input
-                v-model="form.title"
-                placeholder="请输入测试标题"
+                v-model="form.name"
+                placeholder="请输入测试名称"
                 maxlength="100"
                 show-word-limit
               />
@@ -61,9 +61,10 @@
 
             <el-form-item label="测试类型" prop="type">
               <el-radio-group v-model="form.type">
-                <el-radio value="quiz">答题测试</el-radio>
-                <el-radio value="survey">问卷调查</el-radio>
-                <el-radio value="assessment">能力测评</el-radio>
+                <el-radio value="MBTI">MBTI性格测试</el-radio>
+                <el-radio value="PERSONALITY">性格测试</el-radio>
+                <el-radio value="CAREER">职业测试</el-radio>
+                <el-radio value="KNOWLEDGE">知识测试</el-radio>
               </el-radio-group>
             </el-form-item>
 
@@ -270,10 +271,10 @@ const templates = ref([])
 
 const form = reactive({
   id: null,
-  title: '',
+  name: '',
   description: '',
   categoryId: null,
-  type: 'quiz',
+  type: 'MBTI',
   templateId: null,
   timeLimit: 30,
   randomizeQuestions: false,
@@ -282,7 +283,7 @@ const form = reactive({
   showCorrectAnswers: true,
   showResultsImmediately: true,
   coverImage: '',
-  status: 'draft',
+  status: 'DRAFT',
   createdAt: null,
   updatedAt: null,
   participants: 0,
@@ -299,9 +300,9 @@ const form = reactive({
 })
 
 const rules = {
-  title: [
-    { required: true, message: '请输入测试标题', trigger: 'blur' },
-    { min: 2, max: 100, message: '标题长度在 2 到 100 个字符', trigger: 'blur' },
+  name: [
+    { required: true, message: '请输入测试名称', trigger: 'blur' },
+    { min: 2, max: 100, message: '名称长度在 2 到 100 个字符', trigger: 'blur' },
   ],
   description: [
     { required: true, message: '请输入测试描述', trigger: 'blur' },
@@ -333,8 +334,10 @@ onMounted(() => {
 
 function loadCategories() {
   testApi.getTestCategories().then(res => {
+    // API返回的是 { data: [...] }，直接使用 res.data
     categories.value = res.data || []
-  }).catch(() => {
+  }).catch(err => {
+    console.error('加载分类失败:', err)
     categories.value = []
   })
 }
@@ -379,7 +382,9 @@ function handleSaveDraft() {
 
 function submitForm(status) {
   submitting.value = true
-  const submitForm = { ...form, status }
+  // 确保状态是大写枚举值
+  const normalizedStatus = status.toUpperCase()
+  const submitForm = { ...form, status: normalizedStatus }
 
   // 清理不需要的字段
   delete submitForm.participants
@@ -432,18 +437,18 @@ function handleCoverUpload(options) {
 
 function getStatusType(status) {
   const types = {
-    draft: 'info',
-    published: 'success',
-    closed: 'danger',
+    DRAFT: 'info',
+    PUBLISHED: 'success',
+    ARCHIVED: 'warning',
   }
   return types[status] || 'info'
 }
 
 function getStatusText(status) {
   const texts = {
-    draft: '草稿',
-    published: '已发布',
-    closed: '已关闭',
+    DRAFT: '草稿',
+    PUBLISHED: '已发布',
+    ARCHIVED: '已归档',
   }
   return texts[status] || '未知'
 }
