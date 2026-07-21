@@ -292,6 +292,12 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <PublishLinkDialog
+      v-model="publishLinkDialog.visible"
+      :test-id="publishLinkDialog.testId"
+      :test-name="publishLinkDialog.testName"
+    />
   </div>
 </template>
 
@@ -309,6 +315,7 @@ import {
   Warning,
 } from '@element-plus/icons-vue'
 import { testApi } from '@/api/tests'
+import PublishLinkDialog from './PublishLinkDialog.vue'
 import dayjs from 'dayjs'
 
 const router = useRouter()
@@ -340,6 +347,12 @@ const deleteDialog = reactive({
 const batchDialog = reactive({
   visible: false,
   loading: false,
+})
+
+const publishLinkDialog = reactive({
+  visible: false,
+  testId: null,
+  testName: '',
 })
 
 onMounted(() => {
@@ -465,9 +478,9 @@ function handleCopy(row) {
 }
 
 function handleManagePublishLinks(row) {
-  // TODO: 发布链接功能待实现，暂时跳转到测试实例页面
-  ElMessage.info('发布链接功能开发中，已为您跳转到测试实例页面')
-  router.push(`/tests/${row.id}/instances`)
+  publishLinkDialog.testId = row.id
+  publishLinkDialog.testName = row.name
+  publishLinkDialog.visible = true
 }
 
 function handleManageInstances(row) {

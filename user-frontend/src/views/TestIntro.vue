@@ -1,11 +1,11 @@
 <template>
-  <div class="test-intro">
+  <div class="test-intro" v-if="!initLoading">
     <div class="container">
       <div class="intro-card">
         <div class="header-section">
           <div class="test-icon">🧠</div>
-          <h1 class="title">{{ testData?.title || 'MBTI性格测试' }}</h1>
-          <p class="description">{{ testData?.description || '通过科学的问题了解您的性格类型，帮助您更好地认识自己。' }}</p>
+          <h1 class="title">{{ testData.title || '知识测试' }}</h1>
+          <p class="description">{{ testData.description || '欢迎参与本次测试。' }}</p>
         </div>
 
         <div class="test-info">
@@ -13,62 +13,57 @@
             <div class="info-icon">📝</div>
             <div class="info-content">
               <span class="label">题目数量</span>
-              <span class="value">{{ testData?.questionCount || 60 }}题</span>
+              <span class="value">{{ testData.questionCount || '-' }}题</span>
             </div>
           </div>
           <div class="info-card">
             <div class="info-icon">⏱️</div>
             <div class="info-content">
-              <span class="label">预计时间</span>
-              <span class="value">{{ testData?.estimatedTime || 10 }}分钟</span>
+              <span class="label">{{ testData.timeLimit ? `${testData.timeLimit} 分钟` : '不限时' }}</span>
+              <span class="value">{{ hasPreviousResult ? '已完成' : '待开始' }}</span>
             </div>
           </div>
         </div>
 
-        <div class="features-section">
-          <h3>测试特色</h3>
-          <div class="features">
-            <div class="feature-item">
-              <div class="feature-icon">🎯</div>
-              <div class="feature-content">
-                <h4>精准分析</h4>
-                <p>基于MBTI理论的16型人格分析</p>
-              </div>
-            </div>
-            <div class="feature-item">
-              <div class="feature-icon">📊</div>
-              <div class="feature-content">
-                <h4>详细报告</h4>
-                <p>包含维度得分、性格特征和发展建议</p>
-              </div>
-            </div>
-            <div class="feature-item">
-              <div class="feature-icon">💡</div>
-              <div class="feature-content">
-                <h4>实用建议</h4>
-                <p>提供职业推荐和个人成长指导</p>
-              </div>
-            </div>
+        <div v-if="hasPreviousResult" class="previous-result-notice">
+          <div class="notice-icon">✅</div>
+          <div class="notice-content">
+            <h4>你已完成本次测试</h4>
+            <p v-if="latestResultType">上次结果：{{ latestResultType }}</p>
           </div>
+          <button class="inline-action-btn primary" @click="viewPreviousResult">
+            查看结果
+          </button>
+        </div>
+
+        <div v-if="hasInProgressInstance && !hasPreviousResult" class="resume-notice">
+          <div class="notice-icon">⏸️</div>
+          <div class="notice-content">
+            <h4>你有未完成的测试</h4>
+            <p>是否继续上次的作答？</p>
+          </div>
+          <button class="inline-action-btn success" @click="resumeTest">
+            继续答题
+          </button>
         </div>
 
         <div class="notice">
           <h3>注意事项</h3>
           <div class="notice-list">
             <div class="notice-item">
-              <span class="notice-icon">⚡</span>
+              <span class="notice-icon-span">⚡</span>
               <span>请根据第一反应作答，无需过多思考</span>
             </div>
             <div class="notice-item">
-              <span class="notice-icon">✅</span>
+              <span class="notice-icon-span">✅</span>
               <span>所有题目都必须作答</span>
             </div>
             <div class="notice-item">
-              <span class="notice-icon">🎭</span>
+              <span class="notice-icon-span">🎭</span>
               <span>答案无对错之分，请选择最符合您的选项</span>
             </div>
             <div class="notice-item">
-              <span class="notice-icon">🔄</span>
+              <span class="notice-icon-span">🔄</span>
               <span>测试过程中请勿刷新页面</span>
             </div>
           </div>
@@ -76,12 +71,127 @@
 
         <button class="start-btn" @click="startTest" :disabled="isLoading">
           <span v-if="isLoading" class="btn-spinner"></span>
-          {{ isLoading ? '准备中...' : '开始测试' }}
+          {{ isLoading ? '准备中...' : (hasPreviousResult ? '重新测试' : '开始测试') }}
         </button>
       </div>
     </div>
   </div>
+
+  <div class="test-loading" v-else>
+    <div class="loading-content">
+      <div class="spinner"></div>
+      <p v-if="initLoading !== false">正在加载测试信息...</p>
+    </div>
+  </div>
 </template>
+
+<script>
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useTestStore } from '../stores'
+import { publishLinkApi } from '../api/publishLinks'
+import { normalizeResult } from '../utils/resultNormalizer'
+
+export default {
+  name: 'TestIntro',
+  setup() {
+    const route = useRoute()
+    const router = useRouter()
+    const testStore = useTestStore()
+    const isLoading = ref(false)
+    const initLoading = ref(true)
+    const publishLink = ref(null)
+    const latestInstance = ref(null)
+    const latestResult = ref(null)
+
+    const testData = computed(() => {
+      const test = publishLink.value?.test || {}
+      return {
+        id: test.id || null,
+        title: test.name || '知识测试',
+        description: test.description || '欢迎参与本次测试。',
+        questionCount: test.questionCount || test.questions?.length || 0,
+        timeLimit: test.timeLimit || 0,
+      }
+    })
+
+    const hasPreviousResult = computed(() => {
+      return latestInstance.value?.status === 'COMPLETED' || !!latestResult.value
+    })
+
+    const hasInProgressInstance = computed(() => {
+      return latestInstance.value && latestInstance.value.status === 'IN_PROGRESS'
+    })
+
+    const latestResultType = computed(() => {
+      if (!latestResult.value) return ''
+      return latestResult.value.mbtiType || ''
+    })
+
+    onMounted(async () => {
+      const linkCode = route.params.linkCode
+      if (!linkCode || linkCode === 'demo') {
+        initLoading.value = false
+        return
+      }
+
+      try {
+        const linkData = await publishLinkApi.getPublishLink(linkCode)
+        publishLink.value = linkData
+        latestInstance.value = linkData.latestInstance || null
+        latestResult.value = linkData.latestResult || null
+        testStore.setPublishLink(linkCode, linkData.test)
+      } catch (e) {
+        console.error('加载链接信息失败:', e)
+        publishLink.value = null
+      } finally {
+        initLoading.value = false
+      }
+    })
+
+    const startTest = async () => {
+      isLoading.value = true
+      try {
+        const linkCode = route.params.linkCode
+        const instance = await publishLinkApi.start(linkCode)
+        await testStore.startInstanceAsync(instance.id)
+        router.push(`/link/${linkCode}/test/${instance.id}`)
+      } catch (e) {
+        console.error('开始测试失败:', e)
+        alert('开始测试失败，请稍后重试')
+      } finally {
+        isLoading.value = false
+      }
+    }
+
+    const viewPreviousResult = () => {
+      if (!latestInstance.value || !latestResult.value) return
+      const linkCode = route.params.linkCode
+      testStore.setCompletedInstance(latestInstance.value.id, normalizeResult(latestResult.value, publishLink.value?.test, []))
+      router.push(`/link/${linkCode}/result/${latestInstance.value.id}`)
+    }
+
+    const resumeTest = async () => {
+      if (!latestInstance.value || !latestInstance.value.id) return
+      const linkCode = route.params.linkCode
+      await testStore.startInstanceAsync(latestInstance.value.id)
+      router.push(`/link/${linkCode}/test/${latestInstance.value.id}`)
+    }
+
+    return {
+      testData,
+      isLoading,
+      initLoading,
+      hasPreviousResult,
+      hasInProgressInstance,
+      latestResultType,
+      startTest,
+      viewPreviousResult,
+      resumeTest,
+    }
+  },
+}
+</script>
 
 <style scoped>
 .test-intro {
@@ -177,49 +287,74 @@
   color: #333;
 }
 
-.features-section {
-  margin-bottom: 30px;
-}
-
-.features-section h3 {
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 16px;
-  text-align: left;
-}
-
-.features {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.feature-item {
+.previous-result-notice,
+.resume-notice {
   display: flex;
   align-items: center;
-  padding: 12px;
-  background: #f8f9fa;
+  gap: 12px;
+  padding: 16px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
   border-radius: 12px;
+  margin-bottom: 20px;
   text-align: left;
 }
 
-.feature-icon {
-  font-size: 20px;
-  margin-right: 12px;
+.resume-notice {
+  background: #fffbeb;
+  border-color: #fde68a;
 }
 
-.feature-content h4 {
-  font-size: 14px;
+.notice-icon {
+  font-size: 28px;
+  flex-shrink: 0;
+}
+
+.notice-content {
+  flex: 1;
+}
+
+.notice-content h4 {
+  font-size: 15px;
   font-weight: 600;
   color: #333;
-  margin-bottom: 2px;
+  margin: 0 0 4px 0;
 }
 
-.feature-content p {
-  font-size: 12px;
+.notice-content p {
+  font-size: 13px;
   color: #666;
   margin: 0;
+}
+
+.inline-action-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.inline-action-btn.primary {
+  background: #667eea;
+  color: white;
+}
+
+.inline-action-btn.primary:hover {
+  background: #5a6fd6;
+}
+
+.inline-action-btn.success {
+  background: #22c55e;
+  color: white;
+}
+
+.inline-action-btn.success:hover {
+  background: #16a34a;
 }
 
 .notice {
@@ -249,7 +384,7 @@
   border: 1px solid #ffeaa7;
 }
 
-.notice-icon {
+.notice-icon-span {
   margin-right: 10px;
   font-size: 16px;
 }
@@ -327,51 +462,38 @@
     gap: 15px;
   }
 
-  .features {
-    gap: 8px;
-  }
-
-  .feature-item {
-    padding: 10px;
-  }
-
   .notice-item {
     padding: 8px 10px;
   }
 }
 </style>
 
-<script>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-
-export default {
-  name: 'TestIntro',
-  setup() {
-    const router = useRouter()
-    const isLoading = ref(false)
-    const testData = ref({
-      title: 'MBTI性格测试',
-      description: '通过科学的问题了解您的性格类型，帮助您更好地认识自己。',
-      questionCount: 60,
-      estimatedTime: 10,
-    })
-
-    const startTest = async () => {
-      isLoading.value = true
-      try {
-        router.push('/link/demo')
-      } finally {
-        isLoading.value = false
-      }
-    }
-
-    return {
-      testData,
-      isLoading,
-      startTest,
-    }
-  },
+<style>
+.test-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
-</script>
 
+.loading-content {
+  text-align: center;
+  color: white;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(255, 255, 255, 0.3);
+  border-top: 4px solid white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+</style>

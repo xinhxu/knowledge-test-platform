@@ -99,4 +99,24 @@ export const testApi = {
   getTestTemplates: () => {
     return Promise.resolve([])
   },
+
+  // 创建发布链接
+  createPublishLink: (testId) => {
+    return request.post(`${TEST_BASE}/${testId}/publish-links`)
+  },
+
+  // 获取发布链接列表
+  getPublishLinks: (testId) => {
+    return request.get(`${TEST_BASE}/${testId}/publish-links`)
+  },
+
+  // 获取发布链接详情
+  getPublishLinkDetail: (linkId) => {
+    return request.get(`/v1/admin/publish-links/${linkId}`)
+  },
+
+  // 关闭发布链接
+  closePublishLink: (linkId) => {
+    return request.post(`/v1/admin/publish-links/${linkId}/close`)
+  },
 }

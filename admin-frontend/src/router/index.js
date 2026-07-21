@@ -69,24 +69,6 @@ const routes = [
         },
       },
       {
-        path: '/tests/:testId/publish-links',
-        name: 'TestPublishLinkList',
-        component: () => import('@/views/tests/TestPublishLinkList.vue'),
-        meta: {
-          title: '发布链接管理',
-          requiresAuth: true,
-        },
-      },
-      {
-        path: '/publish-links/:linkId',
-        name: 'TestPublishLinkDetail',
-        component: () => import('@/views/tests/TestPublishLinkDetail.vue'),
-        meta: {
-          title: '发布链接详情',
-          requiresAuth: true,
-        },
-      },
-      {
         path: '/exams',
         name: 'Exams',
         component: () => import('@/views/exams/ExamList.vue'),

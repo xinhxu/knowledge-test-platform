@@ -76,7 +76,7 @@ export default {
       return {
         ...currentQuestion.value,
         question: currentQuestion.value.questionText || currentQuestion.value.question,
-        options: (currentQuestion.value.options || []).map(option => option.optionText || option.text || option.optionValue),
+        options: (currentQuestion.value.options || []).map(option => option.optionText || option.text || option.optionValue || option),
       }
     })
 

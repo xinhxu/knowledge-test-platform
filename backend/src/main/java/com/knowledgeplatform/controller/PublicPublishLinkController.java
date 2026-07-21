@@ -46,6 +46,7 @@ public class PublicPublishLinkController {
     public ResponseEntity<Map<String, Object>> getPublishLink(@PathVariable String linkCode) {
         TestPublishLink link = testPublishLinkService.markOpened(linkCode);
         Test test = testService.getTestById(link.getTestId());
+        test.setQuestions(testService.getTestQuestions(link.getTestId()));
         TestInstance latestInstance = testInstanceService.getTestInstancesByPublishLinkId(link.getId()).stream()
                 .findFirst()
                 .orElse(null);

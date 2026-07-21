@@ -5,6 +5,7 @@ import com.knowledgeplatform.entity.Test;
 import com.knowledgeplatform.entity.TestInstance;
 import com.knowledgeplatform.service.AnswerService;
 import com.knowledgeplatform.service.PublicTestService;
+import com.knowledgeplatform.service.QuestionService;
 import com.knowledgeplatform.service.TestInstanceService;
 import com.knowledgeplatform.service.TestService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,6 +52,9 @@ public class PublicTestController {
 
     @Autowired
     private PublicTestService publicTestService;
+
+    @Autowired
+    private QuestionService questionService;
 
     @Operation(summary = "通过实例代码获取测试", description = "用户通过一次性链接访问测试")
     @ApiResponses(value = {
@@ -118,6 +122,8 @@ public class PublicTestController {
             @PathVariable Long testId) {
         Test test = publicTestService.getTestForUser(testId);
         if (test != null) {
+            // ensure questions are loaded with their options
+            test.setQuestions(questionService.getQuestionsByTestId(testId));
             return ResponseEntity.ok(test);
         }
         return ResponseEntity.notFound().build();

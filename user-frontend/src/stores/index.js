@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { publishLinkApi } from '../api/publishLinks'
 
 export const useTestStore = defineStore('test', () => {
   const linkCode = ref('')
@@ -39,6 +40,28 @@ export const useTestStore = defineStore('test', () => {
     isTestCompleted.value = false
     startTime.value = new Date()
     result.value = null
+  }
+
+  async function startInstanceAsync(instanceId) {
+    const needsLoad = !currentTest.value || !currentTest.value.questions || !currentTest.value.questions.length
+    if (needsLoad) {
+      let testId = currentTest.value?.id
+      // Spring Boot exposes the internal \"id\" field via Jackson — but the publish-link endpoint wraps it in a Map. The axios interceptor unwraps response.data, so the test object inside has \"id\".
+      if (!testId && currentTest.value?.testId) {
+        testId = currentTest.value.testId
+      }
+      if (!testId && publishLinkApi._lastTestId) {
+        testId = publishLinkApi._lastTestId
+      }
+      if (!testId) {
+        console.warn('startInstanceAsync: unable to determine testId; questions may already be loaded. currentTest keys:', Object.keys(currentTest.value || {}))
+        // as a fallback, try to proceed with what we have; maybe questions were already loaded
+        return startInstance(instanceId, currentTest.value)
+      }
+      const test = await publishLinkApi.getTestDetail(testId)
+      currentTest.value = test
+    }
+    startInstance(instanceId, currentTest.value)
   }
 
   function answerQuestion(answerIndex) {
@@ -109,6 +132,7 @@ export const useTestStore = defineStore('test', () => {
     progress,
     setPublishLink,
     startInstance,
+    startInstanceAsync,
     answerQuestion,
     nextQuestion,
     previousQuestion,
